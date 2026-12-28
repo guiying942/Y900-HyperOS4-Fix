@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Y900 13 综合修复 · 控制台</title>
+<style>
+  :root {
+    --bg: #0a0e13;
+    --panel: #131a23;
+    --panel2: #18212c;
+    --panel3: #1e2937;
+    --line: #243244;
+    --text: #e9f0f8;
+    --muted: #8da0b5;
+    --faint: #5d7085;
+    --green: #3ddc97;
+    --blue: #4da3ff;
+    --amber: #ffb454;
+    --red: #ff5d6c;
+    --purple: #a78bfa;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: system-ui, -apple-system, "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.5;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, rgba(77,163,255,.10), transparent 60%),
+      radial-gradient(1000px 500px at 95% 0%, rgba(61,220,151,.08), transparent 55%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 18px 20px 36px; }
+
+  /* ---------- 顶栏 ---------- */
+  header.top {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 4px 2px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: linear-gradient(135deg, #2b6ef2, #3ddc97);
+    display: grid; place-items: center; color: #06121a; font-weight: 800; font-size: 15px;
+    box-shadow: 0 6px 18px rgba(61,220,151,.25);
+  }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  .brand .sub { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--muted);
+    white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px rgba(61,220,151,.8); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px rgba(255,180,84,.7); }
+  .dot.err { background: var(--red); box-shadow: 0 0 8px rgba(255,93,108,.8); }
+  .seg {
+    display: inline-flex; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    background: transparent; border: 0; color: var(--muted); font-size: 12px;
+    padding: 4px 10px; border-radius: 8px; cursor: pointer; font-family: inherit;
+  }
+  .seg button.on { background: #2b3a4e; color: var(--text); }
+  .preview-banner {
+    display: none; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px;
+    background: rgba(255,180,84,.10); border: 1px solid rgba(255,180,84,.35);
+    color: #ffd79a; font-size: 13px;
+  }
+  .preview-banner.show { display: block; }
+
+  /* ---------- 卡片 ---------- */
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.02), transparent 40%), var(--panel);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; position: relative; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .card h2 {
+    font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 12px;
+    display: flex; align-items: center; gap: 8px; letter-spacing: .3px;
+  }
+  .card h2 .ico { width: 18px; height: 18px; display: inline-grid; place-items: center; color: var(--blue); }
+  .card h2 .right { margin-left: auto; font-weight: 400; color: var(--faint); font-size: 12px; }
+
+  .grid-top { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 14px; }
+  .grid-mid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-top: 14px; }
+  .grid-lists { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .grid-controls { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 1080px) {
+    .grid-top, .grid-lists { grid-template-columns: 1fr 1fr; }
+    .grid-mid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .grid-top, .grid-lists { grid-template-columns: 1fr; }
+    .wrap { padding: 12px; }
+  }
+
+  /* ---------- 实时功率卡 ---------- */
+  .power-main { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .big-num { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .big-num .unit { font-size: 18px; font-weight: 600; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+  .big-num.charging { color: var(--green); }
+  .big-num.discharging { color: var(--amber); }
+  .big-num.idle { color: var(--text); }
+  .power-cap { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  .power-sub { color: var(--muted); font-size: 12px; margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge.green { background: rgba(61,220,151,.12); color: var(--green); border-color: rgba(61,220,151,.3); }
+  .badge.blue { background: rgba(77,163,255,.12); color: var(--blue); border-color: rgba(77,163,255,.3); }
+  .badge.amber { background: rgba(255,180,84,.12); color: var(--amber); border-color: rgba(255,180,84,.3); }
+  .badge.red { background: rgba(255,93,108,.12); color: var(--red); border-color: rgba(255,93,108,.3); }
+  .badge.gray { background: rgba(141,160,181,.10); color: var(--muted); border-color: rgba(141,160,181,.25); }
+
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 14px; }
+  .kv .row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(36,50,68,.8); }
+  .kv .row .k { color: var(--muted); font-size: 12px; }
+  .kv .row .v { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .bar { height: 6px; border-radius: 999px; background: #223042; overflow: hidden; margin-top: 8px; }
+  .bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--green)); width: 0%; transition: width .35s ease; }
+  .bar.amber > i { background: linear-gradient(90deg, #ff9d3c, var(--amber)); }
+  .bar-labels { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; margin-top: 4px; }
+
+  /* ---------- 电池卡 ---------- */
+  .batt-top { display: flex; align-items: center; gap: 16px; }
+  .ring { width: 108px; height: 108px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { stroke: #223042; stroke-width: 9; fill: none; }
+  .ring .val { stroke: url(#ringGrad); stroke-width: 9; fill: none; stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
+  .ring .txt { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring .txt b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ring .txt span { font-size: 10px; color: var(--muted); display: block; margin-top: -2px; }
+  .batt-meta { flex: 1; min-width: 0; }
+  .batt-meta .status-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .batt-meta .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .batt-meta .grid2 .item { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .batt-meta .grid2 .item b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .trend-box { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .trend-box b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 后台耗电卡 ---------- */
+  .drain-hero { display: flex; gap: 14px; align-items: stretch; }
+  .drain-hero .cell { flex: 1; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .drain-hero .cell .num { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .drain-hero .cell .lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .drain-hero .cell .num.ok { color: var(--green); }
+  .drain-hero .cell .num.warn { color: var(--amber); }
+  .drain-hero .cell .num.err { color: var(--red); }
+  .fd-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .fd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .fd-stats .s { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; text-align: center; }
+  .fd-stats .s b { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .fd-stats .s span { font-size: 10px; color: var(--faint); }
+
+  /* ---------- 图表 ---------- */
+  .chart-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .chart-wrap { position: relative; height: 190px; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; pointer-events: none; }
+
+  /* ---------- 列表 ---------- */
+  .list { display: flex; flex-direction: column; gap: 6px; max-height: 268px; overflow: auto; padding-right: 2px; }
+  .list::-webkit-scrollbar { width: 6px; }
+  .list::-webkit-scrollbar-thumb { background: #2b3a4e; border-radius: 99px; }
+  .li { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 9px; background: var(--panel2); border: 1px solid transparent; }
+  .li .rank { width: 18px; flex: none; color: var(--faint); font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+  .li .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .li .meta { flex: none; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .li .meta b { color: var(--text); font-weight: 600; }
+  .li.warn { border-color: rgba(255,180,84,.35); background: rgba(255,180,84,.06); }
+  .li.danger { border-color: rgba(255,93,108,.4); background: rgba(255,93,108,.07); }
+  .li .tag { flex: none; font-size: 10px; padding: 1px 6px; border-radius: 6px; }
+  .tag.red { background: rgba(255,93,108,.15); color: var(--red); }
+  .tag.amber { background: rgba(255,180,84,.15); color: var(--amber); }
+  .tag.green { background: rgba(61,220,151,.13); color: var(--green); }
+  .empty { color: var(--faint); font-size: 12px; text-align: center; padding: 22px 0; }
+  .pkg { color: var(--text); }
+  .sub-pkg { color: var(--faint); font-size: 11px; margin-left: 6px; }
+
+  /* ---------- 控制区 ---------- */
+  .ctrl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 1080px) { .ctrl-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 720px) { .ctrl-grid { grid-template-columns: 1fr; } }
+  .ctrl-group .glabel { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    appearance: none; font-family: inherit; font-size: 12.5px; cursor: pointer;
+    padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--text); transition: .15s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: #3a5069; background: #1d2836; }
+  .btn:active { transform: scale(.97); }
+  .btn.on { border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.12); color: var(--green); }
+  .btn.primary { border-color: rgba(77,163,255,.5); background: rgba(77,163,255,.12); color: #a9d0ff; }
+  .btn.danger { border-color: rgba(255,93,108,.45); background: rgba(255,93,108,.10); color: #ff9aa4; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn .k { font-size: 10px; color: var(--faint); }
+  .btn.on .k { color: inherit; opacity: .8; }
+
+  /* ---------- 控制台 ---------- */
+  .console-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .console-head .t { font-size: 13px; color: var(--muted); }
+  .console-head .right { margin-left: auto; display: flex; gap: 8px; }
+  pre.console {
+    margin: 0; background: #0a1017; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; color: #b9cbe0; font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+    font-size: 12px; line-height: 1.55; max-height: 210px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  pre.console:empty::before { content: "操作输出会显示在这里…"; color: var(--faint); }
+
+  /* ---------- Toast ---------- */
+  #toastWrap { position: fixed; top: 16px; right: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .toast {
+    background: #1b2838; border: 1px solid #33475e; color: var(--text); padding: 10px 14px; border-radius: 12px;
+    font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.45); animation: tin .2s ease; max-width: 420px;
+  }
+  .toast.ok { border-color: rgba(61,220,151,.5); }
+  .toast.err { border-color: rgba(255,93,108,.55); }
+  @keyframes tin { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div id="toastWrap"></div>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">Y9</div>
+      <div>
+        <h1>Y900 13 综合修复 · 控制台</h1>
+        <div class="sub">HyperOS 4 移植版 · 实时充电功率 / 后台耗电统计 / 一键配置</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="pillState"><i class="dot" id="dotState"></i><span id="stateText">正在连接…</span></span>
+    <span class="pill" id="pillUpdated">更新于 --:--:--</span>
+    <div class="seg" id="rateSeg" title="刷新间隔">
+      <button data-ms="1000" class="on">1s</button>
+      <button data-ms="2000">2s</button>
+      <button data-ms="5000">5s</button>
+      <button data-ms="0">暂停</button>
+    </div>
+    <button class="btn" id="btnFullscreen" title="全屏">⛶</button>
+  </header>
+
+  <div class="preview-banner" id="previewBanner">
+    预览模式：未检测到 root 管理器 WebUI 桥接（ksu.exec），当前展示演示数据；在 SukiSU Nova 模块页打开此界面即可读取真实数据。
+  </div>
+
+  <!-- 第一行：实时功率 / 电池 / 后台耗电 -->
+  <section class="grid-top">
+    <div class="card">
+      <h2><span class="ico">⚡</span>实时充电功率<span class="right" id="powerRate">—</span></h2>
+      <div class="power-cap" id="powerCap">电池侧功率</div>
+      <div class="power-main">
+        <div class="big-num idle" id="bigPower">--<span class="unit">W</span></div>
+        <div style="padding-bottom:6px">
+          <span class="badge gray" id="statusBadge">未知</span>
+          <div class="power-sub" id="powerSub">适配器 --</div>
+        </div>
+      </div>
+      <div class="kv">
+        <div class="row"><span class="k">电池电压 / 电流</span><span class="v" id="kvBatt">--</span></div>
+        <div class="row"><span class="k">适配器输入</span><span class="v" id="kvUsb">--</span></div>
+        <div class="row"><span class="k">输入限流 / 最大</span><span class="v" id="kvLimit">--</span></div>
+        <div class="row"><span class="k">适配器最大档</span><span class="v" id="kvMax">--</span></div>
+      </div>
+      <div class="bar" id="limitBarWrap"><i id="limitBar"></i></div>
+      <div class="bar-labels"><span id="limitLblL">输入限流 --</span><span id="limitLblR">最大 --</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">🔋</span>电池状态<span class="right" id="battScreen">--</span></h2>
+      <div class="batt-top">
+        <div class="ring">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4da3ff"/><stop offset="100%" stop-color="#3ddc97"/>
+              </linearGradient>
+            </defs>
+            <circle class="track" cx="60" cy="60" r="50"></circle>
+            <circle class="val" id="ringVal" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+          </svg>
+          <div class="txt"><div><b id="battPct">--</b><span>%</span></div></div>
+        </div>
+        <div class="batt-meta">
+          <div class="status-line">
+            <span class="badge gray" id="battBadge">未知</span>
+            <span class="badge gray" id="tempBadge">-- °C</span>
+          </div>
+          <div class="grid2">
+            <div class="item"><span>已充入</span><b id="battMah">-- mAh</b></div>
+            <div class="item"><span>平均功率</span><b id="avgPower">-- W</b></div>
+            <div class="item"><span>电池功率</span><b id="battPower2">-- W</b></div>
+            <div class="item"><span>屏幕</span><b id="screenState">--</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="trend-box">
+        <span>10 分钟趋势：<b id="trendText">采集中…</b></span>
+        <span id="etaText"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">📊</span>后台耗电概览<span class="right" id="drainAgo">—</span></h2>
+      <div class="drain-hero">
+        <div class="cell">
+          <div class="num" id="wlCount">--</div>
+          <div class="lbl">活跃唤醒锁</div>
+        </div>
+        <div class="cell">
+          <div class="num" id="longWlCount">--</div>
+          <div class="lbl">长时持锁 (&gt;60s)</div>
+        </div>
+        <div class="cell">
+          <div class="num" id="jobCount">--</div>
+          <div class="lbl">查找设备作业</div>
+        </div>
+      </div>
+      <div class="fd-line">
+        <span class="badge gray" id="fdBadge">查找设备：检测中</span>
+        <span class="badge gray" id="fdProcBadge">进程 --</span>
+      </div>
+      <div class="fd-stats">
+        <div class="s"><b id="fdWake">--</b><span>累计持锁</span></div>
+        <div class="s"><b id="fdRun">--</b><span>进程运行</span></div>
+        <div class="s"><b id="fdJobMs">--</b><span>作业耗时</span></div>
+        <div class="s"><b id="fdJobs2">--</b><span>待执行作业</span></div>
+      </div>
+      <div class="power-sub" style="margin-top:10px" id="drainHint">后台耗电由独立模块与综合模块共同看护</div>
+    </div>
+  </section>
+
+  <!-- 第二行：功率曲线 + 耗电趋势摘要 -->
+  <section class="grid-mid">
+    <div class="card">
+      <div class="chart-head">
+        <h2 style="margin:0"><span class="ico">📈</span>实时功率曲线</h2>
+        <div class="legend">
+          <span><i style="background:#3ddc97"></i>电池功率</span>
+          <span><i style="background:#4da3ff"></i>适配器输入</span>
+        </div>
+        <span class="right" style="margin-left:auto;color:var(--faint);font-size:12px" id="chartSpan">最近 5 分钟</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="powerChart"></canvas>
+        <div class="chart-empty" id="chartEmpty">等待采样数据…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">🧭</span>耗电趋势与续航估算</h2>
+      <div class="kv" style="margin-top:0">
+        <div class="row"><span class="k">趋势速率</span><span class="v" id="sumTrend">--</span></div>
+        <div class="row"><span class="k">等效电流</span><span class="v" id="sumMah">--</span></div>
+        <div class="row"><span class="k">平均电池功率</span><span class="v" id="sumAvgB">--</span></div>
+        <div class="row"><span class="k">平均适配器输入</span><span class="v" id="sumAvgU">--</span></div>
+        <div class="row"><span class="k">采样点 / 跨度</span><span class="v" id="sumSamples">--</span></div>
+        <div class="row"><span class="k">续航估算</span><span class="v" id="sumEta">--</span></div>
+      </div>
+      <div class="power-sub" style="margin-top:10px;display:block;line-height:1.7">
+        统计口径：每 10 秒采样 <code>battery/voltage_now × current_now</code>（按充放电状态统一符号），
+        取最近 10 分钟窗口平均功率折算电流与 %/h（12700mAh）；正值为回充，负值为耗电。
+        PPS 下 <code>usb/current_now</code> 若为软件影（与电池功率明显矛盾），输入按 <code>电池功率/0.92</code> 估算并标注「估」，原始读数保留在 <code>USB_RAW_*</code>。
+      </div>
+    </div>
+  </section>
+
+  <!-- 第三行：明细列表 -->
+  <section class="grid-lists">
+    <div class="card">
+      <h2><span class="ico">🔒</span>活跃唤醒锁<span class="right" id="wlRight">--</span></h2>
+      <div class="list" id="wlList"><div class="empty">暂无数据</div></div>
+    </div>
+    <div class="card">
+      <h2><span class="ico">🔥</span>耗电应用 Top<span class="right">batterystats</span></h2>
+      <div class="list" id="uidList"><div class="empty">暂无数据</div></div>
+    </div>
+    <div class="card">
+      <h2><span class="ico">🧾</span>作业包 Top<span class="right">jobscheduler</span></h2>
+      <div class="list" id="jobList"><div class="empty">暂无数据</div></div>
+    </div>
+  </section>
+
+  <!-- 控制区 -->
+  <section class="card grid-controls" style="margin-top:14px">
+    <h2><span class="ico">🎛️</span>快捷配置与联动<span class="right">点击后调用模块 action.sh 并自动刷新状态</span></h2>
+    <div class="ctrl-grid">
+      <div class="ctrl-group">
+        <div class="glabel">☀️ 亮度档位</div>
+        <div class="btn-row" data-group="profile">
+          <button class="btn" data-cmd="boot40">boot40 <span class="k">40%手动</span></button>
+          <button class="btn" data-cmd="bright">bright <span class="k">自动+0.75</span></button>
+          <button class="btn" data-cmd="balanced">balanced <span class="k">自动+0.60</span></button>
+          <button class="btn" data-cmd="stock">stock <span class="k">出厂</span></button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="glabel">🔄 屏幕方向 / 👁️ AON 注视</div>
+        <div class="btn-row" data-group="rotation">
+          <button class="btn" data-cmd="rotation lock">锁定横屏</button>
+          <button class="btn" data-cmd="rotation auto">自动旋转</button>
+        </div>
+        <div class="btn-row" data-group="gaze" style="margin-top:8px">
+          <button class="btn" data-cmd="gaze-off">关闭人走锁屏</button>
+          <button class="btn" data-cmd="gaze-on">开启人走锁屏</button>
+          <button class="btn" data-cmd="restart">重启 AON 守护</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="glabel">⚡ 充电功率档（降温）</div>
+        <div class="btn-row" data-group="charge">
+          <button class="btn" data-cmd="charge cool">cool <span class="k">~28W 低温</span></button>
+          <button class="btn" data-cmd="charge balanced">balanced <span class="k">~36W</span></button>
+          <button class="btn" data-cmd="charge full">full <span class="k">满速66W</span></button>
+        </div>
+        <div class="glabel" style="margin-top:12px">🎵 杜比全景声预设</div>
+        <div class="btn-row" data-group="preset">
+          <button class="btn" data-cmd="preset stock">stock</button>
+          <button class="btn" data-cmd="preset boost">boost</button>
+          <button class="btn" data-cmd="preset boost2">boost2</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">🧰 耗电与诊断</div>
+        <div class="btn-row">
+          <button class="btn primary" data-cmd="drain" id="btnSample">立即采样耗电</button>
+          <button class="btn" data-cmd="diagnose" id="btnDiag">一键诊断</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="glabel">🛠️ 日志与还原</div>
+        <div class="btn-row">
+          <button class="btn" data-cmd="refresh">立即刷新</button>
+          <button class="btn" data-cmd="clearlog">清空耗电日志</button>
+          <button class="btn danger" data-cmd="restore" id="btnRestore">恢复原始快照</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">当前状态</div>
+        <div class="power-sub" style="margin-top:0" id="cfgSummary">亮度 -- · 预设 -- · 注视 -- · 方向 --</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 控制台输出 -->
+  <section class="card" style="margin-top:14px">
+    <div class="console-head">
+      <span class="ico" style="color:var(--blue)">⌘</span>
+      <span class="t">操作输出</span>
+      <div class="right">
+        <button class="btn" id="btnClearConsole">清屏</button>
+        <button class="btn" id="btnCopyConsole">复制</button>
+      </div>
+    </div>
+    <pre class="console" id="console"></pre>
+  </section>
+
+  <div style="text-align:center;color:var(--faint);font-size:11.5px;margin-top:18px">
+    Y900 13 澎湃4移植版综合修复 · 7-Shadow · WebUI 控制台（本地离线页面，所有数据来自设备 sysfs / dumpsys）
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MOD = '/data/adb/modules/y900_hyperos4_fix';
+  var hasKsu = (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function');
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    power: null,
+    drain: null,
+    history: [],
+    powerMs: 1000,
+    drainMs: 5000,
+    paused: false,
+    powerBusy: false,
+    drainBusy: false,
+    powerTimer: null,
+    drainTimer: null,
+    lastOk: 0,
+    lastPowerAt: 0,
+    lastDrainAt: 0,
+    demo: false
+  };
+
+  /* ---------------- ksu 桥接 ----------------
+     宿主 API 兼容三种形态：
+     1) KernelSU / SukiSU / APatch 标准回调式：ksu.exec(cmd, optionsJson, callbackName)
+        宿主执行完调用 window[callbackName](errno, stdout, stderr)，返回值 undefined
+     2) Promise 式：ksu.exec(cmd, options) 返回 Promise<{errno,stdout,stderr}>
+     3) 同步返回式：ksu.exec(cmd, options) 直接返回对象或 JSON 字符串
+     统一归一化为 Promise<{errno,stdout,stderr}> */
+  var execSeq = 0;
+  function exec(cmd, timeoutMs) {
+    return new Promise(function (resolve) {
+      if (!hasKsu) { resolve({ errno: 1, stdout: '', stderr: 'no-ksu' }); return; }
+      var settled = false;
+      var cbn = '__ksu_exec_cb_' + Date.now() + '_' + (execSeq++);
+      var timer = null;
+      function finish(v) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        try { delete window[cbn]; } catch (e) {}
+        resolve(norm(v));
+      }
+      try {
+        window[cbn] = function (errno, stdout, stderr) {
+          finish({ errno: errno, stdout: stdout, stderr: stderr });
+        };
+      } catch (e) {}
+      var r;
+      try {
+        r = window.ksu.exec(cmd, '{}', cbn);
+      } catch (e1) {
+        // 部分宿主只接受 (cmd, options) 两参
+        try { r = window.ksu.exec(cmd, '{}'); }
+        catch (e2) {
+          finish({ errno: 1, stdout: '', stderr: String(e2 && e2.message || e2) });
+          return;
+        }
+      }
+      if (r && typeof r.then === 'function') {
+        r.then(function (v) { finish(v); }, function (e) { finish({ errno: 1, stdout: '', stderr: String(e && e.message || e) }); });
+      } else if (r !== undefined && r !== null) {
+        finish(r);
+      }
+      // r 为 undefined 表示回调式：等待宿主回调，超时兜底避免轮询卡死
+      if (!settled) {
+        timer = setTimeout(function () {
+          finish({ errno: 1, stdout: '', stderr: 'timeout: 宿主未在 ' + Math.round((timeoutMs || 12000) / 1000) + 's 内回调' });
+        }, timeoutMs || 12000);
+      }
+    });
+  }
+  function norm(v) {
+    if (typeof v === 'string') {
+      try { var o = JSON.parse(v); return { errno: (o.errno | 0), stdout: o.stdout || '', stderr: o.stderr || '' }; }
+      catch (e) { return { errno: 0, stdout: v, stderr: '' }; }
+    }
+    if (v && typeof v === 'object') return { errno: (v.errno | 0), stdout: v.stdout == null ? '' : String(v.stdout), stderr: v.stderr == null ? '' : String(v.stderr) };
+    return { errno: 1, stdout: '', stderr: 'bad-result' };
+  }
+  function toast(msg, type) {
+    try { if (hasKsu && window.ksu.toast) window.ksu.toast(msg); } catch (e) {}
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
+  }
+  function log(text) {
+    var c = $('console');
+    c.textContent += (c.textContent ? '\n' : '') + text;
+    c.scrollTop = c.scrollHeight;
+  }
+
+  /* ---------------- 解析 ---------------- */
+  function parseKV(text) {
+    var o = {};
+    (text || '').split(/\r?\n/).forEach(function (line) {
+      var i = line.indexOf('=');
+      if (i > 0) o[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    });
+    return o;
+  }
+  function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : (d || 0); }
+  function fixed(v, n) { return (isFinite(v) ? v : 0).toFixed(n); }
+
+  function fmtMs(ms) {
+    ms = Math.max(0, Math.round(ms || 0));
+    if (ms < 1000) return ms + 'ms';
+    var s = ms / 1000;
+    if (s < 60) return fixed(s, s < 10 ? 1 : 0) + 's';
+    var m = Math.floor(s / 60), rs = Math.round(s % 60);
+    if (m < 60) return m + 'm' + (rs ? ' ' + rs + 's' : '');
+    var h = Math.floor(m / 60), rm = m % 60;
+    return h + 'h' + (rm ? ' ' + rm + 'm' : '');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function shortName(n) {
+    n = String(n || '');
+    n = n.replace(/^\*job\*r\//, '').replace(/^:?FindDeviceJobExecutorWakeLock$/, 'FindDeviceJobExecutorWakeLock');
+    return n;
+  }
+  function shortPkg(p) {
+    if (p === 'android') return 'android (JobScheduler)';
+    return p || '-';
+  }
+  function clock(ts) {
+    var d = new Date((ts || Date.now() / 1000) * 1000);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  /* ---------------- 拉取 ---------------- */
+  // 只读命令：宿主首次注入桥接时偶发丢回调，超时自动重试（最多 tries 次）
+  function execRead(cmd, tries, timeoutMs) {
+    var n = 0;
+    function once() {
+      return exec(cmd, timeoutMs || 8000).then(function (r) {
+        if (r.errno !== 0 && /^timeout/.test(r.stderr || '') && ++n < tries) {
+          return new Promise(function (res) { setTimeout(res, 350); }).then(once);
+        }
+        return r;
+      });
+    }
+    return once();
+  }
+  function fetchPower() {
+    return execRead('sh ' + MOD + '/tools/webui_power.sh', 2, 8000).then(function (r) {
+      if (r.errno !== 0 || !r.stdout) throw new Error(r.stderr || 'webui_power 执行失败');
+      return parseKV(r.stdout);
+    });
+  }
+  function fetchDrain() {
+    return execRead('sh ' + MOD + '/tools/webui_drain.sh', 2, 12000).then(function (r) {
+      if (r.errno !== 0 || !r.stdout) throw new Error(r.stderr || 'webui_drain 执行失败');
+      return parseKV(r.stdout);
+    });
+  }
+
+  /* ---------------- 渲染：实时功率 ---------------- */
+  function renderPower(p) {
+    if (!p) return;
+    var cap = num(p.BATT_CAPACITY), temp = num(p.BATT_TEMP_C);
+    var bpow = num(p.BATT_POWER_W), upow = num(p.USB_POWER_W);
+    var charging = (p.BATT_STATUS === 'Charging' || p.BATT_STATUS === 'Full') && bpow >= 0;
+    var discharging = !charging && bpow < 0;
+    var big = $('bigPower');
+    big.className = 'big-num ' + (charging ? 'charging' : (discharging ? 'discharging' : 'idle'));
+    var val = Math.abs(bpow);
+    big.innerHTML = fixed(val, val >= 10 ? 1 : 2) + '<span class="unit">W</span>';
+    $('powerCap').textContent = charging ? '电池充电功率（流入电池）' : (discharging ? '电池放电功率（消耗电池）' : '电池功率');
+
+    var sb = $('statusBadge');
+    var st = p.BATT_STATUS || 'Unknown';
+    sb.textContent = p.BATT_STATUS_LABEL || st;
+    sb.className = 'badge ' + (st === 'Charging' ? 'green' : st === 'Full' ? 'blue' : st === 'Discharging' ? 'amber' : 'gray');
+    var est = p.USB_NODE_UNRELIABLE === '1';
+    var shadow = p.USB_ILIMIT_SHADOW === '1';
+    $('powerSub').innerHTML = '适配器 ' + esc(p.USB_TYPE_LABEL || p.USB_REAL_TYPE || '未知') +
+      ' · 输入 <b style="color:var(--text)">' + fixed(upow, 2) + ' W</b>' +
+      ' <span style="color:var(--faint)">(' + fixed(num(p.USB_VOLTAGE_V), 2) + 'V × ' + fixed(num(p.USB_CURRENT_A), 2) + 'A)' +
+      (est ? ' · 按电池功率估算' : '') + '</span>';
+
+    $('kvBatt').textContent = fixed(num(p.BATT_VOLTAGE_V), 3) + ' V / ' + fixed(num(p.BATT_CURRENT_A), 2) + ' A';
+    $('kvUsb').textContent = fixed(num(p.USB_VOLTAGE_V), 2) + ' V / ' + fixed(num(p.USB_CURRENT_A), 2) + ' A' + (est ? ' (估)' : '');
+    $('kvLimit').textContent = fixed(num(p.USB_ILIMIT_A), 2) + ' A / ' + fixed(num(p.USB_CMAX_A), 2) + ' A' + (shadow ? ' (软件影)' : '');
+    $('kvMax').textContent = fixed(num(p.USB_VMAX_V), 2) + ' V';
+
+    var ilim = num(p.USB_ILIMIT_A), cmax = num(p.USB_CMAX_A);
+    var pct = cmax > 0 ? Math.min(100, Math.max(0, ilim / cmax * 100)) : 0;
+    $('limitBar').style.width = pct.toFixed(0) + '%';
+    $('limitBarWrap').className = 'bar' + (pct < 60 ? ' amber' : '');
+    $('limitLblL').textContent = '输入限流 ' + fixed(ilim, 2) + 'A' + (shadow ? ' · 原值 ' + fixed(num(p.USB_ILIMIT_RAW_A), 2) + 'A 未生效' : '');
+    $('limitLblR').textContent = '最大 ' + fixed(cmax, 2) + 'A（' + pct.toFixed(0) + '%）';
+
+    // 电池卡
+    $('battPct').textContent = cap.toFixed(0);
+    var ring = $('ringVal');
+    var circ = 314.16;
+    ring.style.strokeDashoffset = (circ * (1 - Math.min(100, Math.max(0, cap)) / 100)).toFixed(1);
+    $('tempBadge').textContent = fixed(temp, 1) + ' °C';
+    $('tempBadge').className = 'badge ' + (temp >= 43 ? 'red' : temp >= 39 ? 'amber' : 'gray');
+    var bb = $('battBadge');
+    bb.textContent = p.BATT_STATUS_LABEL || st;
+    bb.className = 'badge ' + (st === 'Charging' ? 'green' : st === 'Full' ? 'blue' : st === 'Discharging' ? 'amber' : 'gray');
+    $('battMah').textContent = Math.round(num(p.BATT_CHARGE_MAH)) + ' mAh';
+    $('battPower2').textContent = (bpow >= 0 ? '+' : '') + fixed(bpow, 2) + ' W';
+    $('screenState').textContent = p.SCREEN_LABEL || p.SCREEN || '--';
+    $('battScreen').textContent = (p.SCREEN_LABEL || p.SCREEN || '') + ' · ' + clock(num(p.TS));
+
+    // 图表数据
+    var t = num(p.TS, Date.now() / 1000);
+    var last = state.history[state.history.length - 1];
+    if (!last || t - last.t >= 0.5) {
+      state.history.push({ t: t, bp: bpow, up: upow, cap: cap });
+      var cutoff = t - 900;
+      while (state.history.length && state.history[0].t < cutoff) state.history.shift();
+      if (state.history.length > 600) state.history.splice(0, state.history.length - 600);
+    }
+  }
+
+  /* ---------------- 渲染：后台耗电 ---------------- */
+  function parseList(d, prefix) {
+    var n = num(d[prefix], 0), out = [];
+    for (var i = 1; i <= n; i++) {
+      var v = d[prefix + '_' + i];
+      if (v != null) out.push(String(v).split('|'));
+    }
+    return out;
+  }
+
+  function renderDrain(d) {
+    if (!d) return;
+    var wls = parseList(d, 'WL_ACTIVE');
+    var uids = parseList(d, 'TOP_UID');
+    var jobs = parseList(d, 'TOP_JOB');
+    var topWls = parseList(d, 'TOP_WL');
+
+    // 概览卡
+    var longCnt = wls.filter(function (w) { return num(w[1]) >= 60000; }).length;
+    $('wlCount').textContent = wls.length;
+    $('wlCount').className = 'num ' + (longCnt > 0 ? 'err' : wls.length > 0 ? 'warn' : 'ok');
+    $('longWlCount').textContent = longCnt;
+    $('longWlCount').className = 'num ' + (longCnt > 0 ? 'err' : 'ok');
+    var fdJobs = num(d.FD_JOBS), fdProc = d.FD_PROC && d.FD_PROC !== '-' ? d.FD_PROC : '';
+    $('jobCount').textContent = fdJobs;
+    $('jobCount').className = 'num ' + (fdJobs > 0 ? 'warn' : 'ok');
+
+    var fdWl = 0;
+    wls.forEach(function (w) { if (String(w[0]).indexOf('finddevice') >= 0) fdWl++; });
+    var fdBadge = $('fdBadge');
+    if (fdWl === 0 && fdJobs === 0 && !fdProc) {
+      fdBadge.textContent = '查找设备：空闲正常';
+      fdBadge.className = 'badge green';
+    } else if (fdWl > 0 || fdJobs > 0) {
+      fdBadge.textContent = '查找设备：后台活跃' + (fdWl ? '（持锁 ' + fdWl + '）' : '');
+      fdBadge.className = 'badge amber';
+    } else {
+      fdBadge.textContent = '查找设备：运行中';
+      fdBadge.className = 'badge blue';
+    }
+    $('fdProcBadge').textContent = '进程 ' + (fdProc || '未运行');
+    $('fdProcBadge').className = 'badge ' + (fdProc ? 'amber' : 'gray');
+    $('fdWake').textContent = fmtMs(num(d.FD_WAKE_MS));
+    $('fdRun').textContent = fmtMs(num(d.FD_RUN_MS));
+    $('fdJobMs').textContent = fmtMs(num(d.FD_JOB_MS));
+    $('fdJobs2').textContent = fdJobs;
+
+    // 趋势摘要
+    var rate = num(d.DRAIN_PCT_PER_H), mah = num(d.DRAIN_MAH_PER_H);
+    var span = num(d.DRAIN_SPAN_S), samples = num(d.DRAIN_SAMPLES);
+    $('avgPower').textContent = fixed(num(d.AVG_BATT_POWER_W), 2) + ' W';
+    var trendTxt, trendCls;
+    if (samples >= 2 && span > 30) {
+      if (rate >= 0) { trendTxt = '回充 +' + fixed(rate, 2) + ' %/h'; trendCls = 'color:var(--green)'; }
+      else { trendTxt = '耗电 ' + fixed(rate, 2) + ' %/h'; trendCls = 'color:var(--amber)'; }
+      $('sumTrend').innerHTML = '<span style="' + trendCls + '">' + trendTxt + '</span>';
+      $('sumMah').textContent = (mah >= 0 ? '+' : '') + Math.round(mah) + ' mAh/h';
+      $('sumAvgB').textContent = fixed(num(d.AVG_BATT_POWER_W), 2) + ' W';
+      $('sumAvgU').textContent = fixed(num(d.AVG_USB_POWER_W), 2) + ' W';
+      $('sumSamples').textContent = samples + ' 个 / ' + Math.round(span) + 's';
+      $('trendText').textContent = trendTxt;
+      var cap = num(d.BATT_CAPACITY);
+      var eta = '—';
+      if (rate < -0.05) {
+        var h = cap / (-rate);
+        eta = h > 48 ? '> 48 小时' : fixed(h, 1) + ' 小时';
+      } else if (rate > 0.05) {
+        var left = (100 - cap) / rate;
+        eta = left < 0.1 ? '即将充满' : '约 ' + fixed(left, 1) + ' 小时充满';
+      }
+      $('sumEta').textContent = eta;
+      $('etaText').textContent = eta === '—' ? '' : '预计 ' + eta;
+    } else {
+      $('sumTrend').textContent = '采集中（需 ≥2 个采样点）';
+      $('sumMah').textContent = '--';
+      $('sumAvgB').textContent = '--';
+      $('sumAvgU').textContent = '--';
+      $('sumSamples').textContent = samples + ' 个 / ' + Math.round(span) + 's';
+      $('sumEta').textContent = '--';
+      $('trendText').textContent = '采集中…';
+      $('etaText').textContent = '';
+    }
+
+    // 活跃唤醒锁列表
+    var wlBox = $('wlList');
+    if (!wls.length) {
+      wlBox.innerHTML = '<div class="empty">当前无活跃唤醒锁 🎉</div>';
+    } else {
+      wlBox.innerHTML = wls.map(function (w, i) {
+        var age = num(w[1]), owner = w[2] || '';
+        var cls = age >= 60000 ? ' danger' : age >= 15000 ? ' warn' : '';
+        var tag = age >= 60000 ? '<span class="tag red">LONG</span>' : age >= 15000 ? '<span class="tag amber">偏长</span>' : '';
+        return '<div class="li' + cls + '"><span class="rank">' + (i + 1) + '</span>' +
+          '<span class="name" title="' + esc(w[0]) + '">' + esc(shortName(w[0])) + '</span>' + tag +
+          '<span class="meta"><b>' + fmtMs(age) + '</b>' + (owner ? ' · ' + esc(owner) : '') + '</span></div>';
+      }).join('');
+    }
+    $('wlRight').textContent = wls.length + ' 条' + (topWls.length ? ' · 累计 Top ' + topWls.length : '');
+
+    // 耗电应用 Top
+    var uidBox = $('uidList');
+    if (!uids.length) {
+      uidBox.innerHTML = '<div class="empty">暂无 batterystats 数据</div>';
+    } else {
+      uidBox.innerHTML = uids.map(function (u, i) {
+        var nm = u[1] || ('uid ' + u[0]);
+        return '<div class="li"><span class="rank">' + (i + 1) + '</span>' +
+          '<span class="name" title="' + esc(nm) + '">' + esc(shortPkg(nm)) + '<span class="sub-pkg">uid ' + esc(u[0]) + '</span></span>' +
+          '<span class="meta">持锁 <b>' + fmtMs(num(u[2])) + '</b> · 运行 ' + fmtMs(num(u[4])) + '</span></div>';
+      }).join('');
+    }
+
+    // 作业包 Top
+    var jobBox = $('jobList');
+    if (!jobs.length) {
+      jobBox.innerHTML = '<div class="empty">当前无待执行作业</div>';
+    } else {
+      var maxJob = Math.max.apply(null, jobs.map(function (j) { return num(j[1]); }).concat([1]));
+      jobBox.innerHTML = jobs.map(function (j, i) {
+        var c = num(j[1]), pct = Math.max(6, Math.round(c / maxJob * 100));
+        return '<div class="li" style="flex-wrap:wrap"><span class="rank">' + (i + 1) + '</span>' +
+          '<span class="name" title="' + esc(j[0]) + '">' + esc(shortPkg(j[0])) + '</span>' +
+          '<span class="meta"><b>' + c + '</b> 个</span>' +
+          '<div class="bar" style="flex-basis:100%;margin-top:2px;height:4px"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('');
+    }
+
+    // 配置状态摘要与高亮
+    var prof = d.PROFILE || 'boot40';
+    var preset = d.PRESET || 'boost2';
+    var chargeProf = d.CHARGE_PROFILE || 'cool';
+    var gaze = String(d.GAZE_LOCK || '0') === '1';
+    var rotLock = String(d.ROTATION_LOCK || '0') === '1';
+    setActive('[data-group="profile"]', prof);
+    setActive('[data-group="preset"]', preset);
+    setActive('[data-group="charge"]', 'charge ' + chargeProf);
+    setActive('[data-group="rotation"]', rotLock ? 'rotation lock' : 'rotation auto');
+    setActive('[data-group="gaze"]', gaze ? 'gaze-on' : 'gaze-off');
+    var ct = num(d.CHARGE_TARGET_UA, 0), pt = num(d.PORT_TEMP_C, 0);
+    $('cfgSummary').textContent = '亮度 ' + prof + ' · 充电 ' + chargeProf +
+      (ct > 0 ? '(' + (ct / 1000000).toFixed(1) + 'A)' : '') + ' · Type-C口 ' + pt.toFixed(1) + '°C' +
+      ' · 预设 ' + preset + ' · 注视 ' + (gaze ? '开启' : '关闭') + ' · 方向 ' + (rotLock ? '锁定横屏' : '自动旋转');
+    $('drainAgo').textContent = clock(num(d.TS));
+  }
+
+  function setActive(sel, value) {
+    document.querySelectorAll(sel + ' .btn').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-cmd') === value);
+    });
+  }
+
+  /* ---------------- 图表 ---------------- */
+  function drawChart() {
+    var canvas = $('powerChart');
+    if (!canvas) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var pts = state.history.slice(-300);
+    $('chartEmpty').style.display = pts.length >= 2 ? 'none' : 'grid';
+    if (pts.length < 2) return;
+
+    var padL = 46, padR = 12, padT = 10, padB = 24;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    if (t1 - t0 < 1) t1 = t0 + 1;
+
+    var maxV = 1, minV = 0;
+    pts.forEach(function (p) {
+      maxV = Math.max(maxV, p.bp, p.up);
+      minV = Math.min(minV, p.bp, p.up);
+    });
+    maxV = Math.ceil(maxV * 1.2 + 0.5);
+    if (minV < 0) minV = Math.floor(minV * 1.2 - 0.5);
+
+    var x = function (t) { return padL + (t - t0) / (t1 - t0) * cw; };
+    var y = function (v) { return padT + (maxV - v) / (maxV - minV) * ch; };
+
+    // 网格与坐标
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    var steps = 4;
+    for (var i = 0; i <= steps; i++) {
+      var v = minV + (maxV - minV) * i / steps;
+      var yy = y(v);
+      ctx.strokeStyle = 'rgba(140,165,190,.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+      ctx.fillStyle = '#6f849a';
+      ctx.fillText(v.toFixed(1) + 'W', padL - 6, yy);
+    }
+    if (minV < 0) {
+      ctx.strokeStyle = 'rgba(255,180,84,.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, y(0)); ctx.lineTo(w - padR, y(0)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#6f849a';
+    for (var j = 0; j <= 4; j++) {
+      var tt = t0 + (t1 - t0) * j / 4;
+      var d = new Date(tt * 1000);
+      var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      ctx.fillText(p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()), padL + cw * j / 4, h - padB + 7);
+    }
+
+    function drawLine(key, color, fill) {
+      ctx.beginPath();
+      pts.forEach(function (p, idx) {
+        var xx = x(p.t), yy = y(p[key]);
+        if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      if (fill) {
+        ctx.lineTo(x(pts[pts.length - 1].t), y(Math.max(minV, 0)));
+        ctx.lineTo(x(pts[0].t), y(Math.max(minV, 0)));
+        ctx.closePath();
+        var g = ctx.createLinearGradient(0, padT, 0, padT + ch);
+        g.addColorStop(0, 'rgba(61,220,151,.22)');
+        g.addColorStop(1, 'rgba(61,220,151,0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+    }
+    drawLine('up', '#4da3ff', false);
+    drawLine('bp', '#3ddc97', true);
+
+    // 最新点
+    var lastP = pts[pts.length - 1];
+    [[lastP.bp, '#3ddc97'], [lastP.up, '#4da3ff']].forEach(function (a) {
+      ctx.beginPath();
+      ctx.arc(x(lastP.t), y(a[0]), 3, 0, Math.PI * 2);
+      ctx.fillStyle = a[1];
+      ctx.fill();
+    });
+
+    $('chartSpan').textContent = '最近 ' + Math.max(1, Math.round((t1 - t0) / 60)) + ' 分钟 · ' + pts.length + ' 点';
+  }
+
+  /* ---------------- 轮询 ---------------- */
+  function refreshPower() {
+    if (state.powerBusy || state.paused) return Promise.resolve();
+    state.powerBusy = true;
+    return fetchPower().then(function (p) {
+      state.power = p;
+      state.lastPowerAt = Date.now();
+      state.lastOk = Date.now();
+      renderPower(p);
+      drawChart();
+      setConn(true, '实时监控中');
+    }).catch(function (e) {
+      setConn(false, '读取失败');
+      if (hasKsu) log('✗ 功率读取失败: ' + (e && e.message || e));
+    }).then(function () { state.powerBusy = false; });
+  }
+  function refreshDrain() {
+    if (state.drainBusy || state.paused) return Promise.resolve();
+    state.drainBusy = true;
+    return fetchDrain().then(function (d) {
+      state.drain = d;
+      state.lastDrainAt = Date.now();
+      state.lastOk = Date.now();
+      renderDrain(d);
+    }).catch(function (e) {
+      if (hasKsu) log('✗ 耗电统计读取失败: ' + (e && e.message || e));
+    }).then(function () { state.drainBusy = false; });
+  }
+  function setConn(ok, text) {
+    var dot = $('dotState');
+    dot.className = 'dot ' + (ok ? 'ok' : 'err');
+    $('stateText').textContent = text || (ok ? '已连接' : '未连接');
+    if (ok) $('pillUpdated').textContent = '更新于 ' + clock(Date.now() / 1000);
+  }
+
+  function schedule() {
+    clearInterval(state.powerTimer);
+    clearInterval(state.drainTimer);
+    $('powerRate').textContent = state.paused ? '已暂停' : ('每 ' + (state.powerMs / 1000) + 's 刷新');
+    if (state.paused) return;
+    state.powerTimer = setInterval(function () { if (!document.hidden) refreshPower(); }, state.powerMs);
+    state.drainTimer = setInterval(function () { if (!document.hidden) refreshDrain(); }, state.drainMs);
+  }
+
+  /* ---------------- 命令联动 ---------------- */
+  function runAction(cmd) {
+    var full = 'sh ' + MOD + '/action.sh ' + cmd;
+    log('$ ' + full);
+    return exec(full, 60000).then(function (r) {
+      var out = (r.stdout || '').trim();
+      var err = (r.stderr || '').trim();
+      if (out) log(out);
+      if (err) log('! ' + err);
+      if (r.errno === 0) toast('已执行：' + cmd, 'ok');
+      else toast('执行失败：' + cmd, 'err');
+      return r;
+    });
+  }
+
+  function bindControls() {
+    // 分组按钮
+    document.querySelectorAll('.btn[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-cmd');
+        if (cmd === 'refresh') {
+          refreshPower(); refreshDrain();
+          toast('已刷新', 'ok');
+          return;
+        }
+        if (cmd === 'diagnose') {
+          var full = 'sh ' + MOD + '/tools/verify.sh';
+          log('$ ' + full);
+          btn.disabled = true;
+          exec(full, 90000).then(function (r) {
+            log((r.stdout || '').trim() || (r.stderr || '').trim() || '(无输出)');
+            toast('诊断完成，输出见下方', 'ok');
+          }).catch(function (e) { log('✗ ' + e); }).then(function () { btn.disabled = false; });
+          return;
+        }
+        if (cmd === 'clearlog') {
+          var c = 'sh ' + MOD + '/action.sh clearlog';
+          log('$ ' + c);
+          exec(c).then(function (r) {
+            log((r.stdout || '').trim());
+            toast('耗电日志已清空', 'ok');
+          });
+          return;
+        }
+        if (cmd === 'restore') {
+          if (!confirm('将按安装时的快照还原亮度、方向、快充与后台包状态，确定继续？')) return;
+        }
+        btn.disabled = true;
+        runAction(cmd).then(function () {
+          return new Promise(function (res) { setTimeout(res, 350); });
+        }).then(function () {
+          return Promise.all([refreshPower(), refreshDrain()]);
+        }).then(function () { btn.disabled = false; });
+      });
+    });
+
+    // 刷新间隔
+    document.querySelectorAll('#rateSeg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#rateSeg button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        var ms = parseInt(b.getAttribute('data-ms'), 10);
+        if (ms === 0) {
+          state.paused = true;
+          $('stateText').textContent = '已暂停刷新';
+          $('dotState').className = 'dot warn';
+        } else {
+          state.paused = false;
+          state.powerMs = ms;
+          state.drainMs = Math.max(ms, 5000);
+          setConn(true, '实时监控中');
+          refreshPower(); refreshDrain();
+        }
+        schedule();
+      });
+    });
+
+    $('btnFullscreen').addEventListener('click', function () {
+      try {
+        if (hasKsu && window.ksu.fullScreen) {
+          state._fs = !state._fs;
+          window.ksu.fullScreen(state._fs);
+          toast(state._fs ? '已进入全屏' : '已退出全屏');
+        } else {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+          else document.exitFullscreen();
+        }
+      } catch (e) { toast('全屏切换失败', 'err'); }
+    });
+    $('btnClearConsole').addEventListener('click', function () { $('console').textContent = ''; });
+    $('btnCopyConsole').addEventListener('click', function () {
+      var t = $('console').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function () { toast('已复制', 'ok'); }, function () { toast('复制失败', 'err'); });
+      } else { toast('剪贴板不可用', 'err'); }
+    });
+    window.addEventListener('resize', function () { drawChart(); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { refreshPower(); refreshDrain(); }
+    });
+  }
+
+  /* ---------------- 演示数据（预览模式） ---------------- */
+  var demo = { t0: Date.now() / 1000, i: 0 };
+  function demoPower() {
+    demo.i++;
+    var t = demo.t0 + demo.i * 1.2;
+    var cap = 37, charging = true;
+    var bpow = charging ? (charging ? 18.6 + Math.sin(demo.i / 5) * 2.2 : 0) : -1.2;
+    var vbat = 3.85 + Math.sin(demo.i / 9) * 0.03;
+    var ibat = bpow / vbat;
+    return {
+      TS: String(t.toFixed(0)), BATT_CAPACITY: '37', BATT_STATUS: 'Charging', BATT_STATUS_LABEL: '充电中',
+      BATT_TEMP_C: (33.2 + Math.sin(demo.i / 12) * 0.4).toFixed(1), BATT_VOLTAGE_V: vbat.toFixed(3),
+      BATT_CURRENT_A: ibat.toFixed(3), BATT_POWER_W: bpow.toFixed(2), BATT_CHARGE_MAH: '4579',
+      USB_ONLINE: '1', USB_REAL_TYPE: 'PD_PPS', USB_TYPE_LABEL: 'PD PPS 快充',
+      USB_VOLTAGE_V: (9.04 + Math.sin(demo.i / 7) * 0.05).toFixed(3), USB_CURRENT_A: '2.06',
+      USB_POWER_W: (18.6 + Math.sin(demo.i / 5) * 2.2).toFixed(2), USB_ILIMIT_A: '5.000', USB_CMAX_A: '5.000',
+      USB_VMAX_V: '9.00', SCREEN: 'Awake', SCREEN_LABEL: '亮屏'
+    };
+  }
+  function demoDrain() {
+    var t = demo.t0 + demo.i * 1.2;
+    return {
+      TS: String(t.toFixed(0)), PROFILE: 'boot40', PRESET: 'boost2', GAZE_LOCK: '0', ROTATION_LOCK: '1',
+      BATT_CAPACITY: '37', BATT_STATUS: 'Charging', BATT_CHARGE_MAH: '4579', SCREEN: 'Awake', FD_UID: '6110',
+      DRAIN_SAMPLES: '18', DRAIN_SPAN_S: '540', DRAIN_PCT_PER_H: '-3.40', DRAIN_MAH_PER_H: '-432',
+      AVG_BATT_POWER_W: '-1.62', AVG_USB_POWER_W: '0.00',
+      WL_ACTIVE: '2', WL_ACTIVE_1: ':FindDeviceJobExecutorWakeLock|834000|com.xiaomi.finddevice',
+      WL_ACTIVE_2: '*job*r/com.miui.cloudservice/.state.userinfo.PeriodicUploadSyncStatsJobService|527000|android',
+      TOP_WL: '3', TOP_WL_1: ':FindDeviceJobExecutorWakeLock|6110|214000',
+      TOP_WL_2: '*job*r/com.xiaomi.finddevice/.v2.job.BatchJobService|6110|121000',
+      TOP_WL_3: '*job*r/com.miui.cloudservice/.state.userinfo.PeriodicUploadSyncStatsJobService|u0a153|86000',
+      TOP_UID: '3', TOP_UID_1: '6110|com.xiaomi.finddevice|214000|12000|67758|7860',
+      TOP_UID_2: '10153|com.miui.cloudservice|86000|4000|21400|1320',
+      TOP_UID_3: '1000|system|12000|2000|8400|640',
+      TOP_JOB: '4', TOP_JOB_1: 'android|33', TOP_JOB_2: 'com.miui.cloudservice|13',
+      TOP_JOB_3: 'com.xiaomi.market|13', TOP_JOB_4: 'com.xiaomi.finddevice|2',
+      FD_JOBS: '2', FD_PROC: '26791', FD_WAKE_MS: '214000', FD_RUN_MS: '67758', FD_JOB_MS: '71399'
+    };
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function boot() {
+    bindControls();
+    if (!hasKsu) {
+      $('previewBanner').classList.add('show');
+      $('pillState').innerHTML = '<i class="dot warn"></i><span>预览模式</span>';
+      var tick = function () {
+        var p = demoPower();
+        renderPower(p);
+        renderDrain(demoDrain());
+        drawChart();
+        $('pillUpdated').textContent = '更新于 ' + clock(Date.now() / 1000);
+        $('powerRate').textContent = '每 1s 刷新';
+      };
+      tick();
+      setInterval(tick, 1000);
+      return;
+    }
+    setConn(true, '正在读取…');
+    // 等页面 load 完成后再发起首次读取，避免 WebView 桥接尚未就绪导致回调丢失
+    var start = function () {
+      refreshPower(); refreshDrain();
+      schedule();
+    };
+    if (document.readyState === 'complete') setTimeout(start, 250);
+    else window.addEventListener('load', function () { setTimeout(start, 250); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

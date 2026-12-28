@@ -1,0 +1,53 @@
+Y900 13 澎湃4移植版 后台耗电与充电基线记录（2026-12-28 实测）
+====================================================================
+
+【后台耗电】
+修复前：com.xiaomi.finddevice (UID 6110) 的 CoreWorkJobService / BatchJobService
+        与 :FindDeviceJobExecutorWakeLock 曾累计 8h41m partial wake lock，
+        是主要后台耗电来源；batterystats 历史记录可见 +longwake=6110 持续持锁。
+中间方案（v1.0，已弃用）：禁用 18 个组件，唤醒锁 0 但查找设备本身不可用。
+当前方案（独立模块 Y900_AccountCloud_Fix v1.1，按需可用 + 智能限流）：
+  - 查找设备全部 18 个组件保持启用，FindMainActivity / FindDeviceStatusManagerService
+    均可正常解析，账号页绑定服务正常、设置→账号页不闪退，查找设备功能可正常打开
+  - 根因：BatchJobService 反复 "timed out while binding" 触发 JobScheduler
+    "Exempted app com.xiaomi.finddevice considered buggy"，形成 30s 退避作业死循环，
+    后台持续持 4~5 条 *job*r/... wake lock（appops deny 无法阻止 uid=1000 代持）
+  - 看护策略：每 10s 巡检，用户处于查找设备/账号/云服务页面或权限弹窗时跳过并延长
+    300s 宽限；空闲后执行 jobscheduler stop/cancel + am force-stop 打断死循环，
+    不禁用任何组件，不设 appops deny
+  - 实测：用户活跃期功能正常且无崩溃；离开后连续清理数次即打断 buggy 退避循环，
+    收敛后 30s 采样 finddevice 唤醒锁 0/30s、作业 0、进程未运行（组件仍全部启用）
+  - 云服务/云备份/云同步 (cloudservice / micloudsync / cloudbackup) 已恢复启用；
+    仅统计分析包 com.miui.analytics 限流，均由独立模块管理
+  - 运行时每 5 分钟自动追加 logs/drain.log；亦可执行 action.sh drain 立即采样
+
+【联想 66W 充电头实测】
+握手: real_type=PD_PPS，vusb=9.036V，vmax=9.0V，imax=5.0A（45W 能力档）
+持续: healthd 记录电池充电电流约 6.2~7.2A（电池电压 3.83~3.85V，约 24~27W 入电池），chg=a
+现象: 系统每 10s 将 usb/input_current_limit 压回 200000uA(0.2A)，
+      模块看护每 10s 拉回 5A；因移植侧缺 vendor.xiaomi.hardware.micharge HAL
+      (/sys/class/xm_power 不存在)，未请求 11V/6A 66W PPS 档。
+结论: 已高于修复前的 20W，但未跑满 66W；logs/charge.log 会每 30s 记录持续功率。
+      接电脑 USB 时 real_type=SDP，500mA 属正常。
+
+【v3.1 WebUI 控制台与统计口径】
+入口: SukiSU Nova 管理器 → 模块 → 「Y900 13 澎湃4移植版 综合修复」卡片 → WebUI
+      （页面文件 webroot/index.html，纯离线 HTML，不依赖网络）
+实时功率: tools/webui_power.sh 读取 battery/{capacity,status,temp,voltage_now,current_now,
+      charge_counter} 与 usb/{online,real_type,voltage_now,current_now,input_current_limit,
+      current_max,voltage_max}；WebUI 默认 1s 刷新（可选 2s / 5s / 暂停）
+      - 电池电流按 status 统一符号：Charging/Full 取正（流入电池），Discharging 取负
+      - 电池功率 = battery 电压 × 电流；适配器输入功率 = usb 电压 × 电流（online=1 时）
+后台耗电统计: tools/webui_drain.sh（WebUI 默认 5s 刷新，drain_log.sh / verify.sh 复用）
+      - 活跃唤醒锁: dumpsys power 持锁名称 / 时长 / owner
+      - 累计耗电: dumpsys batterystats 的 All partial wake locks 与每 UID
+        TOTAL wake / blamed partial / actual partial / Total running / Total cpu time / Job realtime
+      - 作业包: dumpsys jobscheduler 按 Source uid/pkg 统计，/data/system/packages.list 做 uid→包名
+      - 耗电趋势: service.sh 每 10s 采样写入 logs/power_history.log（12 列 CSV），
+        webui_drain.sh 取最近 600s 窗口，主口径 = 平均电池功率 ÷ 平均电压折算电流与 %/h
+        （按 12700mAh 计），辅口径保留电量/库仑计差值 HIST_PCT_PER_H / HIST_MAH_PER_H
+      - 续航估算 = 当前电量 / 每小时耗电百分比；查找设备显示 proc / jobs / wake / run / job
+快捷配置联动: WebUI 按钮调用 action.sh（boot40/bright/balanced/stock、rotation lock|auto、
+      gaze-off/gaze-on/restart、preset stock|boost|boost2、drain、diagnose、refresh、
+      clearlog、restore），执行结果回显在控制台并自动刷新数据；action.sh power/webui
+      可在终端直接查看同等信息。

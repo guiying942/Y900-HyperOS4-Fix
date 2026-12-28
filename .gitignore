@@ -1,0 +1,7 @@
+# 构建产物
+dist/
+*.zip
+
+# 运行期日志
+module/logs/*.log
+module/logs/*.txt.tmp

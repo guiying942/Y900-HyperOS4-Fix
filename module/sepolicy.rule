@@ -1,0 +1,18 @@
+# Y900 13 HyperOS4 port: charging sysfs label mismatch
+# ZUXOS base labels /sys/class/power_supply/usb|battery as vendor_sysfs_*_supply,
+# while the ported Xiaomi framework (system_server/PowerKeeper) expects to read
+# adapter type (real_type) and battery properties. Without these rules:
+#   avc: denied { read } for name="real_type" scontext=u:r:system_server:s0
+#                          tcontext=u:object_r:vendor_sysfs_usb_supply:s0
+# -> MiuiBatteryService/PowerKeeper cannot detect the 66W PD adapter and caps charging.
+allow system_server vendor_sysfs_usb_supply file { getattr open read }
+allow system_server vendor_sysfs_battery_supply file { getattr open read }
+allow system_app vendor_sysfs_usb_supply dir search
+allow system_app vendor_sysfs_battery_supply dir search
+allow system_app vendor_sysfs_usb_supply file { getattr open read }
+allow system_app vendor_sysfs_battery_supply file { getattr open read }
+
+# TB522FU AON gaze fix (from TB522FU_注视功能修复模块 v2.0):
+# run aon_daemon.bin as root in aon_daemon domain and repair IPC permissions
+allow ksu aon_daemon process setexeccon
+allow shell self capability fowner

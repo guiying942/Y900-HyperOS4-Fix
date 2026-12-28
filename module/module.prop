@@ -1,0 +1,6 @@
+id=y900_hyperos4_fix
+name=Y900 13 澎湃4移植版 综合修复
+version=v3.10
+versionCode=3100
+author=7-Shadow
+description=适配 ZUXOS 2.5.10.076 底包 + 小米 Pad 8 Pro HyperOS 4.0.6.0 (Android 17 / SDK37) 移植版（Y900 13 / TB522FU / sun）。修复：开机亮度过低(锁40%)、开机竖屏、自动亮度压暗熄屏、AON 注视 UID 漂移与误熄屏、HDR 亮度曲线、杜比全景声与 Dolby HT 崩溃(抖音/B站无声卡顿)、12700mAh 电池容量校验、66W 快充识别与限流(1s 高频看护消除 0.2A 压制)。新增 WebUI 控制台（实时充电功率、后台耗电统计、快捷配置联动），10s 电源采样与精确唤醒锁/作业统计；v3.3 修正 PPS 下 usb/current_now 软件影导致的适配器输入显示偏低（按电池功率估算并标注）；v3.4 新增可切换充电功率档（cool≈28W 降温 / balanced≈36W / full 满速，默认 cool）；v3.5 增加平板 Type-C 口/USB/电池温度自动降档（外部充电头无温度遥测，以本机接口温度为发热代理）；账号页/云服务/查找设备修复见独立模块。 v3.6 合盖/息屏待机优化：屏态用背光节点轻量探测，息屏后限流看护 1s→3~10s、电源采样 10s→30s 且不再调用 dumpsys、耗电快照 5min→15min、AON 巡检 5s→20s；亮屏自动恢复原频率。 v3.7 追加替换 ROM 的 system_ext 看护脚本（rotfx 0.2s dumpsys→息屏停轮询、AON watcher 息屏禁 dumpsys/减 fork），修复 AON 看护单实例误判未启动。 v3.8 息屏暂停 AON daemon（本移植 presence 恒 absent，daemon 却每秒写数百行事件刷爆 logcat；实测 kill 后事件/日志归零），亮屏由 supervisor 立即恢复；sys_aon_watch 息屏跳过事件解析。 v3.9 去除任务C每 10s 全量 /proc 扫描（800+ 进程 ×2 fork/次，且可能卡死 tr 100% CPU），改 pgrep 单次匹配，息屏 30s 一轮。 v3.10 息屏待机再优化：AON supervisor 息屏期间不再调用 settings（gaze 复查仅亮屏每 60s 一次，避免每 5s 一次 cmd 进程唤醒与开机早期失败刷日志），init 守护状态检查息屏后降到每 30s；清理残留异常模块目录。
